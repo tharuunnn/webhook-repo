@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GitHub Webhook Events</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 40px;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+
+    p.subtitle {
+      margin-top: 0;
+      margin-bottom: 32px;
+      color: #94a3b8;
+    }
+
+    .events {
+      max-width: 700px;
+    }
+
+    .event {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+
+    .event strong {
+      color: #38bdf8;
+    }
+
+    .event time {
+      display: block;
+      margin-top: 6px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    .empty {
+      color: #94a3b8;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>GitHub Activity Feed</h1>
+  <p class="subtitle">Live push events from GitHub webhooks</p>
+
+  <div class="events" id="events"></div>
+  <div class="empty" id="empty">No events yet.</div>
+
+  <script>
+    const seenRequestIds = new Set();
+
+    const EVENTS_API = "http://127.0.0.1:5000/events";
+    const POLL_INTERVAL = 15000; // 15 seconds
+
+    let latestTimestamp = null;
+
+    function formatDate(isoString) {
+        const date = new Date(isoString);
+        return date.toUTCString();
+    }
+
+    async function fetchEvents() {
+        try {
+        const response = await fetch(EVENTS_API);
+        const events = await response.json();
+
+        if (!Array.isArray(events)) return;
+
+        const container = document.getElementById("events");
+        const emptyState = document.getElementById("empty");
+
+        // Filter only unseen events using request_id
+        const newEvents = events.filter(event => {
+          if (!event.request_id) return false;
+          if (!event.author || !event.to_branch || !event.timestamp) return false;
+          if (seenRequestIds.has(event.request_id)) return false;
+          return true;
+        });
+
+        if (newEvents.length === 0 && container.children.length > 0) return;
+
+        emptyState.style.display = "none";
+
+        // backend sends newest → oldest, so render oldest first
+        newEvents.reverse().forEach(event => {
+            seenRequestIds.add(event.request_id);
+
+            const div = document.createElement("div");
+            div.className = "event";
+
+            div.innerHTML = `
+                <strong>
+                ${event.author}</strong> ${event.is_merge ? "merged into" : "pushed to"} <strong>${event.to_branch}
+                </strong>
+                <div style="margin-top:6px; color:#cbd5f5;">
+                “${event.commit_message || "No commit message"}”
+                </div>
+                <time>${formatDate(event.timestamp)}</time>
+            `;
+
+            container.prepend(div);
+        });
+
+        // track newest event only
+        latestTimestamp = newEvents[0]?.timestamp || latestTimestamp;
+
+        } catch (err) {
+        console.error("Failed to fetch events", err);
+        }
+    }
+
+    fetchEvents();
+    setInterval(fetchEvents, POLL_INTERVAL);
+    </script>
+</body>
+</html>

@@ -31,6 +31,7 @@ def webhook():
 
     commit_message = None
 
+    #extract the head commit 
     head_commit = payload.get("head_commit")
     commits = payload.get("commits", [])
 

@@ -1,6 +1,8 @@
-# env
+# secrets
 .env
 .env.*
+*.pem
+*.key
 
 # python
 venv/
@@ -8,6 +10,8 @@ venv/
 __pycache__/
 *.pyc
 
-# node (just in case)
+# node
 node_modules/
 
+# OS
+.DS_Store

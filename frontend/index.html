@@ -93,11 +93,12 @@
           return true;
         });
 
+        //no events do nothing
         if (newEvents.length === 0 && container.children.length > 0) return;
 
         emptyState.style.display = "none";
 
-        // backend sends newest → oldest, so render oldest first
+        // backend sends newest to oldest, so render oldest first
         newEvents.reverse().forEach(event => {
             seenRequestIds.add(event.request_id);
 
